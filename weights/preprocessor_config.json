@@ -1,0 +1,249 @@
+{
+  "classes": [
+    "ACK",
+    "BCC",
+    "MEL",
+    "NEV",
+    "SCC",
+    "SEK"
+  ],
+  "img_size": 224,
+  "num_cols": [
+    "age",
+    "fitspatrick",
+    "diameter_1",
+    "diameter_2"
+  ],
+  "cat_cols": [
+    "smoke",
+    "drink",
+    "background_father",
+    "background_mother",
+    "pesticide",
+    "gender",
+    "skin_cancer_history",
+    "cancer_history",
+    "has_piped_water",
+    "has_sewage_system",
+    "region",
+    "itch",
+    "grew",
+    "hurt",
+    "changed",
+    "bleed",
+    "elevation"
+  ],
+  "num_medians": {
+    "age": 62.0,
+    "fitspatrick": 2.0,
+    "diameter_1": 10.0,
+    "diameter_2": 8.0
+  },
+  "scaler_mean": [
+    60.61496598639456,
+    2.159183673469388,
+    11.071564625882779,
+    8.501496598671894
+  ],
+  "scaler_scale": [
+    15.932981895228307,
+    0.6076334266891866,
+    6.0145804361912365,
+    4.3050782153162945
+  ],
+  "cat_categories": {
+    "smoke": [
+      "FALSE",
+      "TRUE",
+      "UNK"
+    ],
+    "drink": [
+      "FALSE",
+      "TRUE",
+      "UNK"
+    ],
+    "background_father": [
+      "BRASIL",
+      "BRAZIL",
+      "GERMANY",
+      "ITALY",
+      "NETHERLANDS",
+      "POLAND",
+      "POMERANIA",
+      "PORTUGAL",
+      "SPAIN",
+      "UNK"
+    ],
+    "background_mother": [
+      "BRAZIL",
+      "GERMANY",
+      "ITALY",
+      "NETHERLANDS",
+      "NORWAY",
+      "POLAND",
+      "POMERANIA",
+      "PORTUGAL",
+      "UNK"
+    ],
+    "pesticide": [
+      "FALSE",
+      "TRUE",
+      "UNK"
+    ],
+    "gender": [
+      "FEMALE",
+      "MALE",
+      "UNK"
+    ],
+    "skin_cancer_history": [
+      "FALSE",
+      "TRUE",
+      "UNK"
+    ],
+    "cancer_history": [
+      "FALSE",
+      "TRUE",
+      "UNK"
+    ],
+    "has_piped_water": [
+      "FALSE",
+      "TRUE",
+      "UNK"
+    ],
+    "has_sewage_system": [
+      "FALSE",
+      "TRUE",
+      "UNK"
+    ],
+    "region": [
+      "ABDOMEN",
+      "ARM",
+      "BACK",
+      "CHEST",
+      "EAR",
+      "FACE",
+      "FOOT",
+      "FOREARM",
+      "HAND",
+      "LIP",
+      "NECK",
+      "NOSE",
+      "SCALP",
+      "THIGH",
+      "UNK"
+    ],
+    "itch": [
+      "FALSE",
+      "TRUE",
+      "UNK"
+    ],
+    "grew": [
+      "FALSE",
+      "TRUE",
+      "UNK"
+    ],
+    "hurt": [
+      "FALSE",
+      "TRUE",
+      "UNK"
+    ],
+    "changed": [
+      "FALSE",
+      "TRUE",
+      "UNK"
+    ],
+    "bleed": [
+      "FALSE",
+      "TRUE",
+      "UNK"
+    ],
+    "elevation": [
+      "FALSE",
+      "TRUE",
+      "UNK"
+    ]
+  },
+  "meta_feature_names": [
+    "age",
+    "fitspatrick",
+    "diameter_1",
+    "diameter_2",
+    "smoke_FALSE",
+    "smoke_TRUE",
+    "smoke_UNK",
+    "drink_FALSE",
+    "drink_TRUE",
+    "drink_UNK",
+    "background_father_BRASIL",
+    "background_father_BRAZIL",
+    "background_father_GERMANY",
+    "background_father_ITALY",
+    "background_father_NETHERLANDS",
+    "background_father_POLAND",
+    "background_father_POMERANIA",
+    "background_father_PORTUGAL",
+    "background_father_SPAIN",
+    "background_father_UNK",
+    "background_mother_BRAZIL",
+    "background_mother_GERMANY",
+    "background_mother_ITALY",
+    "background_mother_NETHERLANDS",
+    "background_mother_NORWAY",
+    "background_mother_POLAND",
+    "background_mother_POMERANIA",
+    "background_mother_PORTUGAL",
+    "background_mother_UNK",
+    "pesticide_FALSE",
+    "pesticide_TRUE",
+    "pesticide_UNK",
+    "gender_FEMALE",
+    "gender_MALE",
+    "gender_UNK",
+    "skin_cancer_history_FALSE",
+    "skin_cancer_history_TRUE",
+    "skin_cancer_history_UNK",
+    "cancer_history_FALSE",
+    "cancer_history_TRUE",
+    "cancer_history_UNK",
+    "has_piped_water_FALSE",
+    "has_piped_water_TRUE",
+    "has_piped_water_UNK",
+    "has_sewage_system_FALSE",
+    "has_sewage_system_TRUE",
+    "has_sewage_system_UNK",
+    "region_ABDOMEN",
+    "region_ARM",
+    "region_BACK",
+    "region_CHEST",
+    "region_EAR",
+    "region_FACE",
+    "region_FOOT",
+    "region_FOREARM",
+    "region_HAND",
+    "region_LIP",
+    "region_NECK",
+    "region_NOSE",
+    "region_SCALP",
+    "region_THIGH",
+    "region_UNK",
+    "itch_FALSE",
+    "itch_TRUE",
+    "itch_UNK",
+    "grew_FALSE",
+    "grew_TRUE",
+    "grew_UNK",
+    "hurt_FALSE",
+    "hurt_TRUE",
+    "hurt_UNK",
+    "changed_FALSE",
+    "changed_TRUE",
+    "changed_UNK",
+    "bleed_FALSE",
+    "bleed_TRUE",
+    "bleed_UNK",
+    "elevation_FALSE",
+    "elevation_TRUE",
+    "elevation_UNK"
+  ],
+  "blur_threshold_p5": 24.170522074141335
+}
