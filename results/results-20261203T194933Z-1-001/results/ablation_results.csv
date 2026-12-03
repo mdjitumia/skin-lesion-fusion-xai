@@ -1,0 +1,7 @@
+Experiment,Balanced_Acc,Macro_F1,Macro_AUC,Malignant_Recall,Malignant_AUC,MEL_Recall
+Exp 1: Metadata Only ANN,0.5241,0.5279,0.9066,0.8945,0.963,0.1818
+Exp 2: Image Only ANN (Raw),0.4317,0.4198,0.852,0.6376,0.8284,0.0
+Exp 3: Fusion ANN (Raw + CE),0.5978,0.6098,0.9136,0.8807,0.9667,0.4545
+Exp 4: Proposed Fusion ANN (CC + Focal),0.5964,0.6014,0.9096,0.8945,0.9547,0.4545
+Exp 5a: MC-Dropout Full Test (100% cov),0.5981,0.6034,0.9138,0.8991,0.9588,0.4545
+Exp 5b: MC-Dropout Selective (49.1% cov),0.7223,0.7236,0.9331,0.8769,0.9778,0.8333

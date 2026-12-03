@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DermaFusion XAI — Multimodal Skin Lesion Screening</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: Inter, system-ui, -apple-system, sans-serif; }
+    .glass { background: rgba(255,255,255,0.92); backdrop-filter: blur(10px); }
+    .fade-in { animation: fadeIn 0.35s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+  <!-- Header -->
+  <header class="border-b border-slate-800 bg-slate-900/80 sticky top-0 z-30 backdrop-blur">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-indigo-600 flex items-center justify-center font-bold text-white shadow-lg shadow-cyan-500/20">
+          DX
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight text-white">DermaFusion XAI</h1>
+          <p class="text-xs text-slate-400">Uncertainty-Aware Multimodal Fusion ANN · PAD-UFES-20 · ONNX</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <span id="apiBadge" class="px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-300 flex items-center gap-1.5">
+          <span id="apiDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="apiStatusText">Connecting to Model API...</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-6">
+    <!-- Research Notice -->
+    <div class="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200 flex items-start gap-2.5">
+      <span class="font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 shrink-0">Research Demo</span>
+      <p>
+        This academic decision-support prototype fuses smartphone lesion images with 21 clinical features using 30-pass MC-Dropout and Subspace OOD rejection (0.9999 AUROC). It is <strong>not</strong> a medical diagnosis tool—always consult a qualified dermatologist.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- LEFT COLUMN: INPUTS -->
+      <section class="lg:col-span-5 space-y-5">
+        <!-- Image Upload / Camera Card -->
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 shadow-xl">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-semibold text-white uppercase tracking-wider">1. Skin Lesion Photo</h2>
+            <span class="text-xs text-slate-400">Auto-resized · Color Normalized</span>
+          </div>
+
+          <div id="dropZone" class="relative border-2 border-dashed border-slate-700 hover:border-cyan-500 transition rounded-xl p-4 text-center cursor-pointer bg-slate-950/60">
+            <input id="fileInput" type="file" accept="image/*" class="hidden" />
+            <input id="cameraInput" type="file" accept="image/*" capture="environment" class="hidden" />
+
+            <div id="uploadPlaceholder" class="py-6">
+              <div class="w-12 h-12 mx-auto mb-3 rounded-full bg-slate-800 flex items-center justify-center text-cyan-400 text-xl">+</div>
+              <p class="text-sm font-medium text-slate-200">Upload or capture close-up lesion photo</p>
+              <p class="text-xs text-slate-400 mt-1">Non-skin objects are automatically blocked by the OOD Gatekeeper</p>
+            </div>
+
+            <div id="previewContainer" class="hidden">
+              <img id="previewImg" alt="Selected lesion preview" class="mx-auto max-h-56 rounded-lg object-contain border border-slate-700" />
+              <p id="imgMetaText" class="text-xs text-slate-400 mt-2"></p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 mt-3">
+            <button type="button" id="btnUpload" class="py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-100 border border-slate-700 transition">
+              Choose Image
+            </button>
+            <button type="button" id="btnCamera" class="py-2 px-3 rounded-lg bg-cyan-600/20 hover:bg-cyan-600/30 text-xs font-medium text-cyan-300 border border-cyan-500/40 transition">
+              Use Phone Camera
+            </button>
+          </div>
+        </div>
+
+        <!-- Clinical Metadata Card -->
+        <form id="screeningForm" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 shadow-xl space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-white uppercase tracking-wider">2. Clinical Symptoms & History</h2>
+            <button type="button" id="btnSample" class="text-xs text-cyan-400 hover:text-cyan-300 underline">Fill Sample</button>
+          </div>
+
+          <!-- Core Numeric Inputs -->
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Patient Age (years)</label>
+              <input name="age" type="number" min="1" max="110" placeholder="e.g. 64" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Fitzpatrick Skin Type (1–6)</label>
+              <select name="fitspatrick" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none">
+                <option value="">Unknown (Median)</option>
+                <option value="1">1 — Very Fair</option>
+                <option value="2">2 — Fair</option>
+                <option value="3">3 — Medium</option>
+                <option value="4">4 — Olive / South Asian</option>
+                <option value="5">5 — Brown</option>
+                <option value="6">6 — Dark Brown / Black</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Diameter 1 (mm)</label>
+              <input name="diameter_1" type="number" step="0.1" min="0" max="150" placeholder="e.g. 8.5" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Diameter 2 (mm)</label>
+              <input name="diameter_2" type="number" step="0.1" min="0" max="150" placeholder="e.g. 6.0" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <!-- Gender & Body Region -->
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Sex / Gender</label>
+              <select name="gender" id="sel_gender" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white">
+                <option value="UNK">Unknown</option>
+                <option value="MALE">MALE</option>
+                <option value="FEMALE">FEMALE</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Body Location</label>
+              <select name="region" id="sel_region" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white">
+                <option value="UNK">Unknown</option>
+                <option value="FACE">FACE</option>
+                <option value="BACK">BACK</option>
+                <option value="CHEST">CHEST</option>
+                <option value="FOREARM">FOREARM</option>
+                <option value="ARM">ARM</option>
+                <option value="NOSE">NOSE</option>
+                <option value="NECK">NECK</option>
+                <option value="HAND">HAND</option>
+                <option value="EAR">EAR</option>
+                <option value="SCALP">SCALP</option>
+                <option value="THIGH">THIGH</option>
+                <option value="ABDOMEN">ABDOMEN</option>
+                <option value="FOOT">FOOT</option>
+                <option value="LIP">LIP</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 6 Core Lesion Symptoms -->
+          <div>
+            <p class="text-xs font-medium text-slate-300 mb-2">Active Lesion Symptoms</p>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Itches?</label>
+                <select name="itch" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white">
+                  <option value="UNK">Unknown</option><option value="TRUE">Yes</option><option value="FALSE">No</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Grew Recently?</label>
+                <select name="grew" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white">
+                  <option value="UNK">Unknown</option><option value="TRUE">Yes</option><option value="FALSE">No</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Hurts / Painful?</label>
+                <select name="hurt" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white">
+                  <option value="UNK">Unknown</option><option value="TRUE">Yes</option><option value="FALSE">No</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Changed Color/Shape?</label>
+                <select name="changed" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white">
+                  <option value="UNK">Unknown</option><option value="TRUE">Yes</option><option value="FALSE">No</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Bleeds?</label>
+                <select name="bleed" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white">
+                  <option value="UNK">Unknown</option><option value="TRUE">Yes</option><option value="FALSE">No</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Elevated / Raised?</label>
+                <select name="elevation" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white">
+                  <option value="UNK">Unknown</option><option value="TRUE">Yes</option><option value="FALSE">No</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Expandable Extended Clinical & Environmental History -->
+          <details class="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+            <summary class="text-xs font-medium text-slate-300 cursor-pointer select-none">
+              Optional: Extended History (9 additional PAD-UFES-20 features)
+            </summary>
+            <div class="grid grid-cols-2 gap-2.5 mt-3">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Skin Cancer History</label>
+                <select name="skin_cancer_history" class="w-full rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white">
+                  <option value="UNK">Unknown</option><option value="TRUE">Yes</option><option value="FALSE">No</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Any Cancer History</label>
+                <select name="cancer_history" class="w-full rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white">
+                  <option value="UNK">Unknown</option><option value="TRUE">Yes</option><option value="FALSE">No</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Smokes?</label>
+                <select name="smoke" class="w-full rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white">
+                  <option value="UNK">Unknown</option><option value="TRUE">Yes</option><option value="FALSE">No</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Alcohol Use?</label>
+                <select name="drink" class="w-full rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white">
+                  <option value="UNK">Unknown</option><option value="TRUE">Yes</option><option value="FALSE">No</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Pesticide Exposure?</label>
+                <select name="pesticide" class="w-full rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white">
+                  <option value="UNK">Unknown</option><option value="TRUE">Yes</option><option value="FALSE">No</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Piped Water Access?</label>
+                <select name="has_piped_water" class="w-full rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white">
+                  <option value="UNK">Unknown</option><option value="TRUE">Yes</option><option value="FALSE">No</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Sewage System?</label>
+                <select name="has_sewage_system" class="w-full rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white">
+                  <option value="UNK">Unknown</option><option value="TRUE">Yes</option><option value="FALSE">No</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Father Background</label>
+                <select name="background_father" id="sel_background_father" class="w-full rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white">
+                  <option value="UNK">Unknown</option>
+                </select>
+              </div>
+              <div class="col-span-2">
+                <label class="block text-[11px] text-slate-400 mb-1">Mother Background</label>
+                <select name="background_mother" id="sel_background_mother" class="w-full rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white">
+                  <option value="UNK">Unknown</option>
+                </select>
+              </div>
+            </div>
+          </details>
+
+          <button type="submit" id="btnSubmit" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-semibold text-sm shadow-lg shadow-cyan-500/20 transition disabled:opacity-50 disabled:cursor-not-allowed">
+            Run Multimodal Fusion Screening
+          </button>
+        </form>
+      </section>
+
+      <!-- RIGHT COLUMN: RESULTS & XAI DASHBOARD -->
+      <section class="lg:col-span-7 space-y-5">
+        <!-- Empty State -->
+        <div id="emptyState" class="rounded-2xl bg-slate-900 border border-slate-800 p-10 text-center h-full flex flex-col items-center justify-center min-h-[420px]">
+          <div class="w-16 h-16 rounded-2xl bg-slate-800/80 border border-slate-700 flex items-center justify-center text-cyan-400 text-2xl mb-4">AI</div>
+          <h3 class="text-lg font-semibold text-white">Ready for Real-Time Multimodal Screening</h3>
+          <p class="text-sm text-slate-400 max-w-md mt-2">
+            Upload a skin lesion photo and enter available patient symptoms. Our serverless ONNX pipeline runs color constancy, Subspace OOD screening, 30-pass MC-Dropout uncertainty estimation, and live XAI attribution.
+          </p>
+          <div class="grid grid-cols-3 gap-3 mt-6 w-full max-w-md text-left">
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+              <div class="text-lg font-bold text-cyan-400">0.9999</div>
+              <div class="text-[11px] text-slate-400">OOD Gatekeeper AUROC</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+              <div class="text-lg font-bold text-indigo-400">0.9778</div>
+              <div class="text-[11px] text-slate-400">Selective Mal. AUC</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+              <div class="text-lg font-bold text-emerald-400">30x MC</div>
+              <div class="text-[11px] text-slate-400">Dropout Uncertainty</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loadingState" class="hidden rounded-2xl bg-slate-900 border border-slate-800 p-10 text-center min-h-[420px] flex flex-col items-center justify-center">
+          <div class="w-12 h-12 border-4 border-cyan-500/30 border-t-cyan-400 rounded-full animate-spin mb-4"></div>
+          <h3 class="text-base font-semibold text-white">Running 30-Pass MC-Dropout & OOD Safety Checks...</h3>
+          <p class="text-xs text-slate-400 mt-1">First request after idle downloads 12 MB ONNX weights from GitHub (~3–6s).</p>
+        </div>
+
+        <!-- Results Container -->
+        <div id="resultsContainer" class="hidden space-y-5 fade-in">
+          <!-- Triage Banner -->
+          <div id="triageBanner" class="rounded-2xl border p-5 shadow-xl">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <span id="triageTag" class="px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider"></span>
+              <span id="latencyBadge" class="text-xs text-slate-300 font-mono"></span>
+            </div>
+            <h2 id="triageHeadline" class="text-xl font-bold text-white"></h2>
+            <p id="triageRec" class="text-sm text-slate-200 mt-1.5"></p>
+          </div>
+
+          <!-- Safety Telemetry Strip -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="rounded-xl bg-slate-900 border border-slate-800 p-3.5">
+              <div class="text-[11px] text-slate-400 uppercase">Malignant Risk</div>
+              <div id="statMalRisk" class="text-xl font-bold text-white mt-0.5">--</div>
+              <div class="text-[10px] text-slate-500">P(BCC + MEL + SCC)</div>
+            </div>
+            <div class="rounded-xl bg-slate-900 border border-slate-800 p-3.5">
+              <div class="text-[11px] text-slate-400 uppercase">OOD Score</div>
+              <div id="statOod" class="text-xl font-bold text-white mt-0.5">--</div>
+              <div id="statOodSub" class="text-[10px] text-slate-500">Cutoff: --</div>
+            </div>
+            <div class="rounded-xl bg-slate-900 border border-slate-800 p-3.5">
+              <div class="text-[11px] text-slate-400 uppercase">MC Entropy</div>
+              <div id="statEntropy" class="text-xl font-bold text-white mt-0.5">--</div>
+              <div id="statEntSub" class="text-[10px] text-slate-500">Cutoff: --</div>
+            </div>
+            <div class="rounded-xl bg-slate-900 border border-slate-800 p-3.5">
+              <div class="text-[11px] text-slate-400 uppercase">Sharpness</div>
+              <div id="statBlur" class="text-xl font-bold text-white mt-0.5">--</div>
+              <div id="statBlurSub" class="text-[10px] text-slate-500">Laplacian Var</div>
+            </div>
+          </div>
+
+          <!-- 6-Class Probabilities (Hidden if OOD/Blur rejected) -->
+          <div id="probCard" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 shadow-xl">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-semibold text-white uppercase tracking-wider">6-Class Diagnostic Distribution (30-Pass MC-Dropout)</h3>
+              <span class="text-xs text-slate-400">Mean ± Std</span>
+            </div>
+            <div id="probBars" class="space-y-3"></div>
+          </div>
+
+          <!-- Live XAI Waterfall Card -->
+          <div id="xaiCard" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 shadow-xl">
+            <div class="flex items-center justify-between mb-1">
+              <h3 class="text-sm font-semibold text-white uppercase tracking-wider">Explainable AI (XAI) — Malignant Risk Drivers</h3>
+              <span class="text-xs text-slate-400">Marginal Attribution</span>
+            </div>
+            <p class="text-xs text-slate-400 mb-4">Shows how the smartphone visual pattern and patient clinical features shift malignancy probability relative to the dataset baseline.</p>
+            <div id="xaiBars" class="space-y-2.5"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    let selectedBase64 = null;
+
+    const fileInput = document.getElementById('fileInput');
+    const cameraInput = document.getElementById('cameraInput');
+    const dropZone = document.getElementById('dropZone');
+    const previewContainer = document.getElementById('previewContainer');
+    const uploadPlaceholder = document.getElementById('uploadPlaceholder');
+    const previewImg = document.getElementById('previewImg');
+    const imgMetaText = document.getElementById('imgMetaText');
+
+    // Sync schema & API health on page load
+    async function initApp() {
+      try {
+        const [healthRes, schemaRes] = await Promise.all([
+          fetch('/api/health'),
+          fetch('/api/schema')
+        ]);
+        if (healthRes.ok) {
+          document.getElementById('apiDot').className = 'w-2 h-2 rounded-full bg-emerald-400';
+          document.getElementById('apiStatusText').textContent = 'ONNX Model Live';
+        } else {
+          throw new Error('Health check failed');
+        }
+        if (schemaRes.ok) {
+          const schema = await schemaRes.json();
+          ['region', 'gender', 'background_father', 'background_mother'].forEach(col => {
+            const el = document.getElementById('sel_' + col);
+            if (el && schema.cat_categories && schema.cat_categories[col]) {
+              el.innerHTML = '';
+              const cats = schema.cat_categories[col];
+              const sorted = ['UNK', ...cats.filter(c => c !== 'UNK')];
+              sorted.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c;
+                opt.textContent = c === 'UNK' ? 'Unknown' : c;
+                el.appendChild(opt);
+              });
+            }
+          });
+        }
+      } catch (e) {
+        document.getElementById('apiDot').className = 'w-2 h-2 rounded-full bg-rose-500';
+        document.getElementById('apiStatusText').textContent = 'Model API Offline / Check ENV';
+      }
+    }
+    initApp();
+
+    // Client-side resize to max 448px JPEG (fast mobile upload, well under Vercel 4.5MB limit)
+    function handleImageFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 448;
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            const scale = maxDim / Math.max(w, h);
+            w = Math.round(w * scale);
+            h = Math.round(h * scale);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          selectedBase64 = canvas.toDataURL('image/jpeg', 0.94);
+
+          previewImg.src = selectedBase64;
+          uploadPlaceholder.classList.add('hidden');
+          previewContainer.classList.remove('hidden');
+          const kb = Math.round((selectedBase64.length * 3) / 4 / 1024);
+          imgMetaText.textContent = `${file.name} · Prepared ${w}×${h}px (~${kb} KB)`;
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    document.getElementById('btnUpload').onclick = () => fileInput.click();
+    document.getElementById('btnCamera').onclick = () => cameraInput.click();
+    dropZone.onclick = () => fileInput.click();
+    fileInput.onchange = (e) => handleImageFile(e.target.files[0]);
+    cameraInput.onchange = (e) => handleImageFile(e.target.files[0]);
+
+    dropZone.ondragover = (e) => { e.preventDefault(); dropZone.classList.add('border-cyan-400'); };
+    dropZone.ondragleave = () => dropZone.classList.remove('border-cyan-400');
+    dropZone.ondrop = (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('border-cyan-400');
+      handleImageFile(e.dataTransfer.files[0]);
+    };
+
+    // Quick sample clinical data button
+    document.getElementById('btnSample').onclick = () => {
+      const form = document.getElementById('screeningForm');
+      form.age.value = 67;
+      form.fitspatrick.value = '3';
+      form.diameter_1.value = 9.5;
+      form.diameter_2.value = 7.0;
+      form.gender.value = 'MALE';
+      form.region.value = 'FACE';
+      form.itch.value = 'TRUE';
+      form.grew.value = 'TRUE';
+      form.bleed.value = 'TRUE';
+      form.changed.value = 'TRUE';
+      form.hurt.value = 'FALSE';
+      form.elevation.value = 'TRUE';
+    };
+
+    // Submit prediction
+    document.getElementById('screeningForm').onsubmit = async (e) => {
+      e.preventDefault();
+      if (!selectedBase64) {
+        alert('Please upload or capture a skin lesion photo first.');
+        return;
+      }
+
+      const formData = new FormData(e.target);
+      const metadata = {};
+      for (const [k, v] of formData.entries()) {
+        if (v !== '') metadata[k] = v;
+      }
+
+      document.getElementById('emptyState').classList.add('hidden');
+      document.getElementById('resultsContainer').classList.add('hidden');
+      document.getElementById('loadingState').classList.remove('hidden');
+      document.getElementById('btnSubmit').disabled = true;
+
+      try {
+        const res = await fetch('/api/predict', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ image_base64: selectedBase64, metadata })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Inference error');
+        renderResults(data);
+      } catch (err) {
+        alert('Prediction failed: ' + err.message);
+        document.getElementById('emptyState').classList.remove('hidden');
+      } finally {
+        document.getElementById('loadingState').classList.add('hidden');
+        document.getElementById('btnSubmit').disabled = false;
+      }
+    };
+
+    function renderResults(data) {
+      const container = document.getElementById('resultsContainer');
+      const banner = document.getElementById('triageBanner');
+      const tag = document.getElementById('triageTag');
+
+      const styles = {
+        HIGH_RISK_MALIGNANT:   ['border-rose-500/50 bg-rose-500/15',   'bg-rose-500 text-white',   'HIGH RISK — MALIGNANT'],
+        MODERATE_PRECANCEROUS: ['border-amber-500/50 bg-amber-500/15', 'bg-amber-500 text-slate-950', 'MODERATE — PRE-CANCEROUS'],
+        LOW_RISK_BENIGN:       ['border-emerald-500/50 bg-emerald-500/15', 'bg-emerald-500 text-slate-950', 'LOW RISK — BENIGN'],
+        UNCERTAIN_REFER:       ['border-amber-400/60 bg-amber-400/15', 'bg-amber-400 text-slate-950', 'UNCERTAIN — REFER TO DOCTOR'],
+        REJECTED_OOD:          ['border-purple-500/60 bg-purple-500/15', 'bg-purple-500 text-white', 'OOD BLOCKED — NON-SKIN'],
+        REJECTED_BLUR:         ['border-slate-500/60 bg-slate-800',    'bg-slate-600 text-white',  'BLURRY PHOTO REJECTED']
+      };
+
+      const [bannerCls, tagCls, tagLabel] = styles[data.triage_status] || styles.UNCERTAIN_REFER;
+      banner.className = 'rounded-2xl border p-5 shadow-xl ' + bannerCls;
+      tag.className = 'px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider ' + tagCls;
+      tag.textContent = tagLabel;
+
+      document.getElementById('latencyBadge').textContent = `${data.latency_ms} ms`;
+      document.getElementById('triageHeadline').textContent = data.headline;
+      document.getElementById('triageRec').textContent = data.recommendation;
+
+      const s = data.safety || {};
+      document.getElementById('statMalRisk').textContent = data.malignant_risk_pct != null ? `${data.malignant_risk_pct}%` : 'Blocked';
+      document.getElementById('statOod').textContent = s.ood_score != null ? s.ood_score.toFixed(2) : '--';
+      document.getElementById('statOodSub').textContent = s.ood_threshold != null ? `Cutoff: ≤ ${s.ood_threshold.toFixed(2)}` : 'OOD Check';
+      document.getElementById('statEntropy').textContent = s.predictive_entropy != null ? s.predictive_entropy.toFixed(3) : '--';
+      document.getElementById('statEntSub').textContent = s.entropy_threshold != null ? `Cutoff: ≤ ${s.entropy_threshold.toFixed(2)}` : 'MC-Dropout';
+      document.getElementById('statBlur').textContent = s.blur_score != null ? s.blur_score.toFixed(1) : '--';
+      document.getElementById('statBlurSub').textContent = s.blur_warning ? 'Low sharpness!' : 'Sharpness OK';
+
+      const probCard = document.getElementById('probCard');
+      const xaiCard = document.getElementById('xaiCard');
+
+      if (data.status !== 'OK') {
+        probCard.classList.add('hidden');
+        xaiCard.classList.add('hidden');
+      } else {
+        probCard.classList.remove('hidden');
+        xaiCard.classList.remove('hidden');
+
+        // Render 6-class probabilities
+        const probBars = document.getElementById('probBars');
+        probBars.innerHTML = data.predictions.map(p => {
+          const barColor = p.is_malignant ? 'bg-rose-500' : (p.code === 'ACK' ? 'bg-amber-400' : 'bg-cyan-500');
+          return `
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-medium text-slate-200">
+                  <span class="font-mono text-slate-400 mr-1">[${p.code}]</span>${p.name}
+                  <span class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">${p.risk_group}</span>
+                </span>
+                <span class="font-mono font-semibold text-white">${p.probability_pct.toFixed(1)}% <span class="text-slate-400 font-normal">± ${p.mc_std_pct.toFixed(1)}%</span></span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                <div class="${barColor} h-full rounded-full transition-all duration-500" style="width: ${Math.max(1.5, p.probability_pct)}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Render Live XAI Attributions
+        const xaiBars = document.getElementById('xaiBars');
+        const maxAbs = Math.max(5, ...data.xai_attributions.map(a => Math.abs(a.impact_pct)));
+        xaiBars.innerHTML = data.xai_attributions.map(a => {
+          const isUp = a.impact_pct >= 0;
+          const pctWidth = Math.min(100, (Math.abs(a.impact_pct) / maxAbs) * 100);
+          const color = isUp ? 'bg-rose-500' : 'bg-emerald-500';
+          const textCls = isUp ? 'text-rose-400' : 'text-emerald-400';
+          const sign = isUp ? '+' : '';
+          return `
+            <div class="grid grid-cols-12 items-center gap-2 text-xs">
+              <div class="col-span-5 truncate text-slate-200" title="${a.feature}: ${a.value}">
+                <span class="font-medium">${a.feature}</span>
+                <span class="text-[10px] text-slate-400 ml-1">(${a.value})</span>
+              </div>
+              <div class="col-span-5 bg-slate-800 h-2 rounded-full overflow-hidden">
+                <div class="${color} h-full rounded-full" style="width: ${Math.max(3, pctWidth)}%"></div>
+              </div>
+              <div class="col-span-2 text-right font-mono font-semibold ${textCls}">
+                ${sign}${a.impact_pct.toFixed(1)}%
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      container.classList.remove('hidden');
+      container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  </script>
+</body>
+</html>
